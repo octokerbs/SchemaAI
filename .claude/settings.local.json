@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "WebFetch(domain:www.npmjs.com)",
+      "WebFetch(domain:ai.google.dev)",
+      "WebFetch(domain:reactflow.dev)",
+      "WebFetch(domain:resend.com)",
+      "WebFetch(domain:www.prisma.io)",
+      "Bash(npx create-next-app@latest:*)",
+      "Bash(cp -a /tmp/schemaai/. /Users/okerbs/SchemaAI/)",
+      "Bash(rm -rf /tmp/schemaai)",
+      "Bash(npm install:*)",
+      "Bash(npx prisma:*)",
+      "Bash(./node_modules/.bin/prisma init:*)",
+      "Bash(./node_modules/.bin/prisma generate:*)",
+      "Bash(npx next:*)",
+      "Bash(npm search:*)",
+      "Bash(git init:*)",
+      "Bash(git add:*)"
+    ]
+  }
+}

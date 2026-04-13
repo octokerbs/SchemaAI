@@ -1,26 +1,106 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #09090b;
+  --foreground: #fafafa;
+  --muted: #27272a;
+  --muted-foreground: #a1a1aa;
+  --border: #27272a;
+  --primary: #6366f1;
+  --primary-foreground: #ffffff;
+  --accent: #18181b;
+  --danger: #ef4444;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-danger: var(--danger);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+/* Pointer cursor on interactive elements */
+button, a, [role="button"] {
+  cursor: pointer;
+}
+
+/* Dark scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #3f3f46 transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: #3f3f46;
+  border-radius: 3px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: #52525b;
+}
+
+/* React Flow overrides for dark theme */
+.react-flow__background {
+  background-color: var(--background) !important;
+}
+
+.react-flow__minimap {
+  background-color: var(--accent) !important;
+}
+
+.react-flow__controls button {
+  background-color: var(--muted) !important;
+  color: var(--foreground) !important;
+  border-color: var(--border) !important;
+}
+
+.react-flow__controls button:hover {
+  background-color: var(--accent) !important;
+}
+
+/* Animate nodes only during schema layout changes, not during drag */
+.animated-layout-active .react-flow__node {
+  transition: transform 0.4s ease-in-out !important;
+}
+.react-flow__node.dragging {
+  transition: none !important;
+}
+
+/* Connection line while dragging */
+.react-flow__connection-path {
+  stroke: #6366f1 !important;
+  stroke-width: 2 !important;
+}
+
+/* Show all handles when a connection drag is in progress */
+.react-flow__node.connecting .react-flow__handle,
+.react-flow .connecting .react-flow__handle {
+  opacity: 1 !important;
+}
+
+/* Make handles always visible on connected columns */
+.react-flow__handle.connected {
+  opacity: 1 !important;
 }
