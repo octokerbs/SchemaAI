@@ -35,6 +35,7 @@ interface SchemaCanvasProps {
   schema: SchemaDefinition;
   onManualConnect?: (connection: PendingConnection) => void;
   onTableSelect?: (tableName: string | null) => void;
+  onFocusTable?: (tableId: string) => void;
   onPositionsChange?: (positions: Map<string, { x: number; y: number }>) => void;
 }
 
@@ -42,6 +43,7 @@ function SchemaFlowInner({
   schema,
   onManualConnect,
   onTableSelect,
+  onFocusTable,
   onPositionsChange,
 }: SchemaCanvasProps) {
   const [nodes, setNodes, onNodesChange] = useNodesState<RFNode>([]);
@@ -147,6 +149,15 @@ function SchemaFlowInner({
     [schema, onTableSelect]
   );
 
+  const handleNodeDoubleClick = useCallback(
+    (_: React.MouseEvent, node: RFNode) => {
+      if (onFocusTable) {
+        onFocusTable(node.id);
+      }
+    },
+    [onFocusTable]
+  );
+
   const handlePaneClick = useCallback(() => {
     if (onTableSelect) {
       onTableSelect(null);
@@ -169,6 +180,7 @@ function SchemaFlowInner({
         onNodeDragStop={handleNodeDragStop}
         onConnect={handleConnect}
         onNodeClick={handleNodeClick}
+        onNodeDoubleClick={handleNodeDoubleClick}
         onPaneClick={handlePaneClick}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
@@ -196,6 +208,7 @@ export function SchemaCanvas({
   schema,
   onManualConnect,
   onTableSelect,
+  onFocusTable,
   onPositionsChange,
 }: SchemaCanvasProps) {
   return (
@@ -204,6 +217,7 @@ export function SchemaCanvas({
         schema={schema}
         onManualConnect={onManualConnect}
         onTableSelect={onTableSelect}
+        onFocusTable={onFocusTable}
         onPositionsChange={onPositionsChange}
       />
     </ReactFlowProvider>

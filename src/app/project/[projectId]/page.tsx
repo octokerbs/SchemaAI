@@ -10,9 +10,12 @@ import {
 } from "@/components/schema-visualizer/ConnectionDialog";
 import { ChatPanel } from "@/components/chat/ChatPanel";
 import { ExportDialog } from "@/components/export/ExportDialog";
+import { ImportDialog } from "@/components/import/ImportDialog";
 import { useChat, type ChatMessageUI } from "@/hooks/useChat";
 import type { SchemaDefinition, Relation } from "@/lib/schema-types";
 import { EMPTY_SCHEMA } from "@/lib/schema-types";
+import { syncRelations } from "@/lib/schema-sync";
+import { focusProcess } from "@/lib/schema-focus";
 
 export default function ProjectPage() {
   const router = useRouter();
@@ -21,18 +24,48 @@ export default function ProjectPage() {
   const [schema, setSchema] = useState<SchemaDefinition>(EMPTY_SCHEMA);
   const [loading, setLoading] = useState(true);
   const [showExport, setShowExport] = useState(false);
+  const [showImport, setShowImport] = useState(false);
   const [selectedTable, setSelectedTable] = useState<string | null>(null);
   const [pendingConnection, setPendingConnection] =
     useState<PendingConnection | null>(null);
+  const [focusedTableId, setFocusedTableId] = useState<string | null>(null);
+  const [focusDepth, setFocusDepth] = useState(2); // default: 2 levels deep
 
   const handleSchemaUpdate = useCallback((newSchema: SchemaDefinition) => {
-    setSchema(newSchema);
+    setSchema(syncRelations(newSchema));
   }, []);
 
-  const { messages, sendMessage, isStreaming, setInitialMessages } = useChat({
+  const { messages, sendMessage: rawSendMessage, isStreaming, setInitialMessages } = useChat({
     projectId,
     onSchemaUpdate: handleSchemaUpdate,
   });
+
+  // Intercept messages to detect focus commands via @mentions
+  const FOCUS_KEYWORDS = /\b(focus|process|show|related|relations|dependencies|context|explore)\b/i;
+
+  const sendMessage = useCallback(
+    (text: string) => {
+      // Check for @tablename patterns
+      const mentionMatch = text.match(/@(\S+)/);
+      if (mentionMatch && FOCUS_KEYWORDS.test(text)) {
+        const tableName = mentionMatch[1];
+        const table = schema.tables.find(
+          (t) => t.name.toLowerCase() === tableName.toLowerCase()
+        );
+        if (table) {
+          setFocusedTableId(table.id);
+        }
+      }
+
+      // "show all" / "clear focus" commands
+      if (/\b(show all|all tables|clear focus|unfocus|reset)\b/i.test(text)) {
+        setFocusedTableId(null);
+      }
+
+      rawSendMessage(text);
+    },
+    [rawSendMessage, schema]
+  );
 
   useEffect(() => {
     async function loadProject() {
@@ -43,7 +76,7 @@ export default function ProjectPage() {
       }
       const data = await res.json();
       setProjectName(data.name);
-      setSchema(data.schema || EMPTY_SCHEMA);
+      setSchema(syncRelations(data.schema || EMPTY_SCHEMA));
 
       if (data.messages?.length > 0) {
         const chatMessages: ChatMessageUI[] = data.messages.map(
@@ -141,6 +174,23 @@ export default function ProjectPage() {
     }
   }, []);
 
+  // Compute the display schema (focused subset or full)
+  const displaySchema = focusedTableId
+    ? focusProcess(schema, focusedTableId, focusDepth)
+    : schema;
+
+  const focusedTableName = focusedTableId
+    ? schema.tables.find((t) => t.id === focusedTableId)?.name
+    : null;
+
+  // Focus on a table's process via double-click
+  const handleFocusTable = useCallback(
+    (tableId: string) => {
+      setFocusedTableId(tableId);
+    },
+    []
+  );
+
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen text-muted-foreground">
@@ -169,6 +219,12 @@ export default function ProjectPage() {
               ` / ${schema.relations.length} relation${schema.relations.length !== 1 ? "s" : ""}`}
           </span>
           <button
+            onClick={() => setShowImport(true)}
+            className="rounded-lg border border-primary px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/10 transition-colors"
+          >
+            Import DB
+          </button>
+          <button
             onClick={() => setShowExport(true)}
             disabled={schema.tables.length === 0}
             className="rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
@@ -194,10 +250,51 @@ export default function ProjectPage() {
           ) : (
             <>
               <Legend />
+              {focusedTableName && (
+                <div className="absolute top-3 left-1/2 -translate-x-1/2 z-10 flex items-center gap-3 rounded-lg bg-primary/10 border border-primary/30 px-4 py-2 shadow-lg">
+                  <span className="text-xs text-primary font-medium">
+                    <span className="font-bold">{focusedTableName}</span>
+                    {" "}&mdash; {displaySchema.tables.length} table{displaySchema.tables.length !== 1 ? "s" : ""}
+                  </span>
+                  <div className="flex items-center gap-1 border-l border-primary/30 pl-3">
+                    <span className="text-[10px] text-primary/70">Depth:</span>
+                    {[1, 2, 3].map((d) => (
+                      <button
+                        key={d}
+                        onClick={() => setFocusDepth(d)}
+                        className={`text-[10px] w-5 h-5 rounded flex items-center justify-center font-bold transition-colors ${
+                          focusDepth === d
+                            ? "bg-primary text-primary-foreground"
+                            : "text-primary hover:bg-primary/20"
+                        }`}
+                      >
+                        {d}
+                      </button>
+                    ))}
+                    <button
+                      onClick={() => setFocusDepth(0)}
+                      className={`text-[10px] px-1.5 h-5 rounded flex items-center justify-center font-bold transition-colors ${
+                        focusDepth === 0
+                          ? "bg-primary text-primary-foreground"
+                          : "text-primary hover:bg-primary/20"
+                      }`}
+                    >
+                      All
+                    </button>
+                  </div>
+                  <button
+                    onClick={() => setFocusedTableId(null)}
+                    className="text-xs px-2 py-0.5 rounded bg-primary text-primary-foreground hover:bg-primary/80 transition-colors"
+                  >
+                    Clear
+                  </button>
+                </div>
+              )}
               <SchemaCanvas
-                schema={schema}
+                schema={displaySchema}
                 onManualConnect={handleManualConnect}
                 onTableSelect={handleTableSelect}
+                onFocusTable={handleFocusTable}
                 onPositionsChange={handlePositionsChange}
               />
             </>
@@ -223,6 +320,15 @@ export default function ProjectPage() {
           schema={schema}
           onConfirm={handleConfirmConnection}
           onCancel={() => setPendingConnection(null)}
+        />
+      )}
+
+      {/* Import Dialog */}
+      {showImport && (
+        <ImportDialog
+          projectId={projectId}
+          onImport={(imported) => setSchema(syncRelations(imported))}
+          onClose={() => setShowImport(false)}
         />
       )}
 

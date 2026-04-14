@@ -67,9 +67,11 @@ export function Legend() {
               ))}
             </div>
             <p className="text-[10px] text-muted-foreground mt-1.5">
-              Hover a column row to see handles.
+              Hover a column to see handles.
               <br />
-              Drag between handles to create a FK.
+              Drag between handles to create FK.
+              <br />
+              Double-click a table to focus its process.
             </p>
           </div>
         </div>

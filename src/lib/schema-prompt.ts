@@ -34,6 +34,10 @@ The user describes their application, and you design the tables, columns, and re
    - The "sourceTableId" in a relation is ALWAYS the table that HOLDS the FK column.
    - The "targetTableId" is the table being REFERENCED (the one with the PK).
    - Set "references" on the FK column pointing to the target table's PK.
+   - CRITICAL: For EVERY FK column that has "references", you MUST ALSO add a
+     corresponding entry in the "relations" array. The relations array drives
+     the visual edges in the diagram. If you create a FK column without a
+     matching relation entry, the connection will not be visible.
 
 7. Stable IDs: When modifying an existing schema, PRESERVE the existing id
    values for tables, columns, and relations that are not being removed.
